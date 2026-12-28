@@ -941,3 +941,35 @@ func TestRangeSlidingWindowMatchesInstantQueries(t *testing.T) {
 		})
 	}
 }
+
+// TestResetsAndChangesEqualTimestamp verifies that resets() and changes() finish
+// when a series has a float and a histogram sample at the same timestamp.
+func TestResetsAndChangesEqualTimestamp(t *testing.T) {
+	series := promql.NewStorageSeries(promql.Series{
+		Metric:     labels.FromStrings("__name__", "foo"),
+		Floats:     []promql.FPoint{{T: 60_000, F: 1}},
+		Histograms: []promql.HPoint{{T: 60_000, H: &histogram.FloatHistogram{Count: 1, Sum: 1}}},
+	})
+	querier := storage.MockQuerier{
+		SelectMockFunction: func(bool, *storage.SelectHints, ...*labels.Matcher) storage.SeriesSet {
+			return &singleSeriesSet{series: series}
+		},
+	}
+	queryable := storage.MockQueryable{MockQuerier: &querier}
+	engine := promqltest.NewTestEngine(t, false, 0, promqltest.DefaultMaxSamplesPerQuery)
+
+	for _, expr := range []string{"resets(foo[5m])", "changes(foo[5m])"} {
+		t.Run(expr, func(t *testing.T) {
+			q, err := engine.NewInstantQuery(t.Context(), &queryable, nil, expr, timestamp.Time(70_000))
+			require.NoError(t, err)
+			defer q.Close()
+
+			res := q.Exec(t.Context())
+			require.NoError(t, res.Err)
+			vec, err := res.Vector()
+			require.NoError(t, err)
+			require.Len(t, vec, 1)
+			require.Equal(t, 1.0, vec[0].F)
+		})
+	}
+}

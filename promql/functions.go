@@ -2913,7 +2913,7 @@ func funcResets(_ []Vector, matrixVal Matrix, args parser.Expressions, enh *Eval
 		switch {
 		// Process a float sample if no histogram sample remains or its timestamp is earlier.
 		// Process a histogram sample if no float sample remains or its timestamp is earlier.
-		case iHistogram >= len(histograms) || iFloat < len(floats) && floats[iFloat].T < histograms[iHistogram].T:
+		case iHistogram >= len(histograms) || iFloat < len(floats) && floats[iFloat].T <= histograms[iHistogram].T:
 			curSample.T = floats[iFloat].T
 			curSample.F = floats[iFloat].F
 			curSample.H = nil
@@ -2989,7 +2989,7 @@ func funcChanges(_ []Vector, matrixVal Matrix, args parser.Expressions, enh *Eva
 		switch {
 		// Process a float sample if no histogram sample remains or its timestamp is earlier.
 		// Process a histogram sample if no float sample remains or its timestamp is earlier.
-		case iHistogram >= len(histograms) || iFloat < len(floats) && floats[iFloat].T < histograms[iHistogram].T:
+		case iHistogram >= len(histograms) || iFloat < len(floats) && floats[iFloat].T <= histograms[iHistogram].T:
 			curSample.F = floats[iFloat].F
 			curSample.H = nil
 			iFloat++
